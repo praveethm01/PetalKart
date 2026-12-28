@@ -1,0 +1,8 @@
+{
+  "name": "PetalKart",
+  "description": "A live flower marketplace connecting local flower sellers and consumers with daily flower prices, full seller profiles, and direct ordering.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

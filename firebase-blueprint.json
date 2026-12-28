@@ -1,0 +1,442 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "Private user account profile storing role and personal contact or delivery details.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID matching the document ID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "role": {
+          "type": "string",
+          "description": "Account role chosen during onboarding.",
+          "enum": ["consumer", "seller"]
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Full name of the consumer or seller account holder.",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Verified Google account email address.",
+          "minLength": 3,
+          "maxLength": 120
+        },
+        "phone": {
+          "type": "string",
+          "description": "Personal contact phone number.",
+          "maxLength": 24
+        },
+        "deliveryAddress": {
+          "type": "string",
+          "description": "Default delivery address for flower orders.",
+          "maxLength": 240
+        },
+        "preferredArea": {
+          "type": "string",
+          "description": "Preferred neighborhood or flower market area.",
+          "maxLength": 80
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when account profile was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when account profile was last updated."
+        }
+      },
+      "required": ["uid", "role", "displayName", "email", "phone", "deliveryAddress", "preferredArea", "createdAt", "updatedAt"]
+    },
+    "Seller": {
+      "title": "Seller",
+      "description": "Public storefront profile published by a registered flower seller.",
+      "type": "object",
+      "properties": {
+        "sellerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the shop owner matching document ID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "shopName": {
+          "type": "string",
+          "description": "Public name of the flower shop or stall.",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "ownerName": {
+          "type": "string",
+          "description": "Name of the primary seller or florist.",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "marketArea": {
+          "type": "string",
+          "description": "Flower market or neighborhood district.",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "city": {
+          "type": "string",
+          "description": "City where the seller operates.",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "stallAddress": {
+          "type": "string",
+          "description": "Physical stall or shop street address.",
+          "minLength": 4,
+          "maxLength": 200
+        },
+        "businessPhone": {
+          "type": "string",
+          "description": "Public shop phone number for orders and inquiries.",
+          "minLength": 6,
+          "maxLength": 24
+        },
+        "businessEmail": {
+          "type": "string",
+          "format": "email",
+          "description": "Public business email for wholesale inquiries.",
+          "maxLength": 120
+        },
+        "operatingHours": {
+          "type": "string",
+          "description": "Daily open hours of the shop or stall.",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "specialties": {
+          "type": "array",
+          "description": "Up to 8 flower categories or specialties offered."
+        },
+        "deliveryAvailable": {
+          "type": "boolean",
+          "description": "Whether local delivery is offered."
+        },
+        "deliveryRadiusKm": {
+          "type": "number",
+          "description": "Maximum delivery radius in kilometers (0 to 100)."
+        },
+        "acceptsWholesale": {
+          "type": "boolean",
+          "description": "Whether bulk or event wholesale orders are accepted."
+        },
+        "minimumOrderAmount": {
+          "type": "number",
+          "description": "Minimum order value in INR."
+        },
+        "bio": {
+          "type": "string",
+          "description": "Short description of the seller's sourcing and craft.",
+          "maxLength": 400
+        },
+        "photoKey": {
+          "type": "string",
+          "description": "Curated storefront photography key.",
+          "enum": ["studio", "market", "roses", "marigolds", "lilies", "sunflowers"]
+        },
+        "isOpenToday": {
+          "type": "boolean",
+          "description": "Whether the stall is open for today's trading."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when shop was registered."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when shop profile was updated."
+        }
+      },
+      "required": [
+        "sellerId",
+        "shopName",
+        "ownerName",
+        "marketArea",
+        "city",
+        "stallAddress",
+        "businessPhone",
+        "businessEmail",
+        "operatingHours",
+        "specialties",
+        "deliveryAvailable",
+        "deliveryRadiusKm",
+        "acceptsWholesale",
+        "minimumOrderAmount",
+        "bio",
+        "photoKey",
+        "isOpenToday",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Flower": {
+      "title": "Flower",
+      "description": "Daily live flower lot with current price, previous price, and stock availability.",
+      "type": "object",
+      "properties": {
+        "flowerId": {
+          "type": "string",
+          "description": "Unique flower listing ID matching document ID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "sellerId": {
+          "type": "string",
+          "description": "UID of the seller owning this flower listing.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "shopName": {
+          "type": "string",
+          "description": "Denormalized seller shop name for fast price board display.",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "marketArea": {
+          "type": "string",
+          "description": "Denormalized seller market area.",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "name": {
+          "type": "string",
+          "description": "Flower name such as Red Rose or Saffron Marigold.",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "variety": {
+          "type": "string",
+          "description": "Optional cultivar, grade, or color note.",
+          "maxLength": 60
+        },
+        "category": {
+          "type": "string",
+          "description": "Marketplace category used for filtering.",
+          "enum": ["roses", "marigolds", "lilies_jasmine", "seasonal", "bouquets", "greens"]
+        },
+        "unit": {
+          "type": "string",
+          "description": "Pricing unit.",
+          "enum": ["bunch", "kg", "garland", "stem", "basket", "bouquet"]
+        },
+        "pricePerUnit": {
+          "type": "number",
+          "description": "Current live price per unit in INR."
+        },
+        "previousPrice": {
+          "type": "number",
+          "description": "Previous day or prior price per unit in INR for trend display."
+        },
+        "availableQty": {
+          "type": "number",
+          "description": "Current available quantity for today."
+        },
+        "isAvailable": {
+          "type": "boolean",
+          "description": "Whether this flower is currently available for orders."
+        },
+        "freshnessNote": {
+          "type": "string",
+          "description": "Short freshness or morning arrival note.",
+          "maxLength": 120
+        },
+        "harvestDate": {
+          "type": "string",
+          "description": "ISO date string YYYY-MM-DD when lot arrived or was harvested.",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "origin": {
+          "type": "string",
+          "description": "Farm or growing region.",
+          "maxLength": 80
+        },
+        "imageKey": {
+          "type": "string",
+          "description": "Curated botanical photography key.",
+          "enum": ["roses", "marigolds", "lilies", "sunflowers", "market", "studio"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when listing was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when price or stock was last updated."
+        }
+      },
+      "required": [
+        "flowerId",
+        "sellerId",
+        "shopName",
+        "marketArea",
+        "name",
+        "variety",
+        "category",
+        "unit",
+        "pricePerUnit",
+        "previousPrice",
+        "availableQty",
+        "isAvailable",
+        "freshnessNote",
+        "harvestDate",
+        "origin",
+        "imageKey",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "Consumer flower order routed to a single seller with status lifecycle locking.",
+      "type": "object",
+      "properties": {
+        "orderId": {
+          "type": "string",
+          "description": "Unique order ID matching document ID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "buyerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the buyer placing the order.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "buyerName": {
+          "type": "string",
+          "description": "Recipient name for delivery or pickup.",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "buyerPhone": {
+          "type": "string",
+          "description": "Recipient phone number for order coordination.",
+          "minLength": 6,
+          "maxLength": 24
+        },
+        "sellerId": {
+          "type": "string",
+          "description": "UID of the seller fulfilling this order.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "shopName": {
+          "type": "string",
+          "description": "Name of the fulfilling shop.",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "fulfillmentType": {
+          "type": "string",
+          "description": "Delivery to address or pickup at stall.",
+          "enum": ["delivery", "pickup"]
+        },
+        "deliveryAddress": {
+          "type": "string",
+          "description": "Delivery street address when delivery is chosen.",
+          "maxLength": 240
+        },
+        "paymentMethod": {
+          "type": "string",
+          "description": "Settlement method.",
+          "enum": ["cod", "pay_at_stall"]
+        },
+        "itemsSummary": {
+          "type": "string",
+          "description": "Short human-readable summary of ordered flowers.",
+          "minLength": 2,
+          "maxLength": 400
+        },
+        "items": {
+          "type": "array",
+          "description": "Bounded list of up to 15 ordered flower line items."
+        },
+        "totalAmount": {
+          "type": "number",
+          "description": "Total order value in INR."
+        },
+        "notes": {
+          "type": "string",
+          "description": "Optional special instructions or garland length note.",
+          "maxLength": 240
+        },
+        "status": {
+          "type": "string",
+          "description": "Current order lifecycle status.",
+          "enum": ["pending", "confirmed", "ready", "completed", "cancelled"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when order was placed."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when order status was last updated."
+        }
+      },
+      "required": [
+        "orderId",
+        "buyerId",
+        "buyerName",
+        "buyerPhone",
+        "sellerId",
+        "shopName",
+        "fulfillmentType",
+        "deliveryAddress",
+        "paymentMethod",
+        "itemsSummary",
+        "items",
+        "totalAmount",
+        "notes",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/User" },
+      "description": "Private user account profiles restricted strictly to the owning user."
+    },
+    "/sellers/{sellerId}": {
+      "schema": { "$ref": "#/entities/Seller" },
+      "description": "Public storefront directory profiles published by verified flower sellers."
+    },
+    "/flowers/{flowerId}": {
+      "schema": { "$ref": "#/entities/Flower" },
+      "description": "Public daily flower listings with live pricing and availability."
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/Order" },
+      "description": "Customer orders visible only to the buyer and the fulfilling seller."
+    }
+  }
+}
