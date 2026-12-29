@@ -5,17 +5,20 @@
   --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 
-  --color-canvas: #faf9f7;
+  --color-canvas: #faf7f2;
   --color-surface: #ffffff;
-  --color-surface-muted: #f2efea;
-  --color-border-hairline: #e4dfd6;
-  --color-ink: #1a201d;
-  --color-ink-muted: #56605a;
-  --color-forest: #1e3a2f;
-  --color-forest-hover: #152b22;
-  --color-forest-soft: #eaf0ec;
-  --color-rose-alert: #9f2d3c;
-  --color-amber-warm: #8a5a14;
+  --color-surface-muted: #f2ece2;
+  --color-border-hairline: #e5ddd0;
+  --color-ink: #171d1a;
+  --color-ink-muted: #56615b;
+  --color-forest: #173228;
+  --color-forest-hover: #0f241c;
+  --color-forest-soft: #e6efe9;
+  --color-sage: #4b7a63;
+  --color-rose-accent: #c84b5b;
+  --color-rose-soft: #fceef0;
+  --color-marigold: #d48b22;
+  --color-marigold-soft: #fdf4e3;
 }
 
 @layer base {
@@ -25,6 +28,15 @@
     font-family: var(--font-sans);
     scroll-behavior: smooth;
     -webkit-font-smoothing: antialiased;
+  }
+
+  body {
+    background:
+      radial-gradient(circle at 8% 4%, rgba(230, 239, 233, 0.7), transparent 36%),
+      radial-gradient(circle at 92% 10%, rgba(252, 238, 240, 0.65), transparent 32%),
+      radial-gradient(circle at 50% 88%, rgba(253, 244, 227, 0.55), transparent 42%),
+      #faf7f2;
+    min-height: 100vh;
   }
 
   h1, h2, h3, .font-display {
@@ -44,11 +56,56 @@
   transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+@keyframes marquee-scroll {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.animate-marquee {
+  display: flex;
+  width: max-content;
+  animation: marquee-scroll 38s linear infinite;
+}
+
+.marquee-wrapper:hover .animate-marquee {
+  animation-play-state: paused;
+}
+
+@keyframes soft-pulse {
+  0%, 100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.55;
+    transform: scale(1.25);
+  }
+}
+
+.animate-live-dot {
+  animation: soft-pulse 2.2s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+  .animate-marquee {
+    animation: none;
   }
 }

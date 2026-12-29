@@ -1,4 +1,6 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react';
+import { Flower2, RotateCcw } from 'lucide-react';
+import { resetLocalDemoData } from '../lib/localBackend';
 
 interface Props {
   children: ReactNode;
@@ -25,29 +27,39 @@ export class ErrorBoundary extends Component<Props, State> {
 
   public render() {
     if (this.state.hasError) {
-      let friendly = 'Something went wrong while loading PetalKart.';
-      if (this.state.errorMessage.includes('Quota exceeded')) {
-        friendly =
-          'Daily database quota has been reached. Quota resets daily at midnight Pacific.';
-      } else if (this.state.errorMessage.includes('permission-denied')) {
-        friendly =
-          'Access was denied for this request. Please refresh and sign in with your Google account.';
-      }
-
       return (
-        <div className="min-h-screen bg-[#faf9f7] flex items-center justify-center px-6">
-          <div className="max-w-md w-full bg-white border border-[#e4dfd6] rounded-lg p-8 text-center">
-            <h1 className="font-display text-2xl font-semibold text-[#1a201d] mb-3">
-              Unable to load view
+        <div className="min-h-screen bg-[#faf7f2] flex items-center justify-center px-6">
+          <div className="max-w-md w-full bg-white border border-[#e5ddd0] rounded-2xl p-8 text-center shadow-sm">
+            <div className="mx-auto w-12 h-12 rounded-full bg-[#e6efe9] text-[#173228] flex items-center justify-center mb-4">
+              <Flower2 className="h-6 w-6" />
+            </div>
+            <h1 className="font-display text-2xl font-semibold text-[#171d1a] mb-2">
+              Let&apos;s refresh PetalKart
             </h1>
-            <p className="text-sm text-[#56605a] leading-relaxed mb-6">{friendly}</p>
-            <button
-              type="button"
-              onClick={() => window.location.reload()}
-              className="px-5 py-2.5 text-sm font-medium bg-[#1e3a2f] text-white rounded-md hover:bg-[#152b22] transition-colors cursor-pointer"
-            >
-              Reload PetalKart
-            </button>
+            <p className="text-sm text-[#56615b] leading-relaxed mb-6">
+              Something unexpected interrupted this screen. You can reload normally or reset the
+              local demo workspace if cached data caused the issue.
+            </p>
+            <div className="flex flex-col sm:flex-row gap-2.5 justify-center">
+              <button
+                type="button"
+                onClick={() => window.location.reload()}
+                className="px-5 py-2.5 text-sm font-medium bg-[#173228] text-white rounded-lg hover:bg-[#0f241c] transition-colors cursor-pointer"
+              >
+                Reload page
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  resetLocalDemoData();
+                  window.location.reload();
+                }}
+                className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 text-sm font-medium border border-[#e5ddd0] rounded-lg text-[#171d1a] hover:bg-[#f2ece2] transition-colors cursor-pointer"
+              >
+                <RotateCcw className="h-4 w-4" />
+                Reset workspace
+              </button>
+            </div>
           </div>
         </div>
       );

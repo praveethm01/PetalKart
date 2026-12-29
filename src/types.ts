@@ -1,5 +1,3 @@
-import { Timestamp } from 'firebase/firestore';
-
 export type UserRole = 'consumer' | 'seller';
 export type FlowerCategory =
   | 'roses'
@@ -13,7 +11,21 @@ export type PhotoKey = 'roses' | 'marigolds' | 'lilies' | 'sunflowers' | 'market
 export type OrderStatus = 'pending' | 'confirmed' | 'ready' | 'completed' | 'cancelled';
 export type FulfillmentType = 'delivery' | 'pickup';
 export type PaymentMethod = 'cod' | 'pay_at_stall';
-export type AppView = 'market' | 'prices' | 'sellers' | 'account';
+export type AppView = 'market' | 'prices' | 'bouquet' | 'sellers' | 'account';
+export type BackendMode = 'cloud' | 'local';
+
+/** Minimal timestamp contract satisfied by both Firebase Timestamp and local timestamps. */
+export interface TimestampLike {
+  toDate: () => Date;
+  toMillis: () => number;
+}
+
+export function createTimestampFromMs(ms: number): TimestampLike {
+  return {
+    toDate: () => new Date(ms),
+    toMillis: () => ms,
+  };
+}
 
 export interface UserProfile {
   uid: string;
@@ -23,8 +35,8 @@ export interface UserProfile {
   phone: string;
   deliveryAddress: string;
   preferredArea: string;
-  createdAt: Timestamp | null;
-  updatedAt: Timestamp | null;
+  createdAt: TimestampLike | null;
+  updatedAt: TimestampLike | null;
 }
 
 export interface SellerProfile {
@@ -45,8 +57,8 @@ export interface SellerProfile {
   bio: string;
   photoKey: PhotoKey;
   isOpenToday: boolean;
-  createdAt: Timestamp | null;
-  updatedAt: Timestamp | null;
+  createdAt: TimestampLike | null;
+  updatedAt: TimestampLike | null;
 }
 
 export interface FlowerListing {
@@ -66,8 +78,8 @@ export interface FlowerListing {
   harvestDate: string;
   origin: string;
   imageKey: PhotoKey;
-  createdAt: Timestamp | null;
-  updatedAt: Timestamp | null;
+  createdAt: TimestampLike | null;
+  updatedAt: TimestampLike | null;
 }
 
 export interface OrderItem {
@@ -93,13 +105,20 @@ export interface OrderRecord {
   totalAmount: number;
   notes: string;
   status: OrderStatus;
-  createdAt: Timestamp | null;
-  updatedAt: Timestamp | null;
+  createdAt: TimestampLike | null;
+  updatedAt: TimestampLike | null;
 }
 
 export interface CartItem {
   flower: FlowerListing;
   qty: number;
+}
+
+export interface AuthSession {
+  uid: string;
+  email: string;
+  displayName: string;
+  provider: 'firebase' | 'local';
 }
 
 export const CATEGORY_LABELS: Record<FlowerCategory, string> = {
@@ -109,6 +128,15 @@ export const CATEGORY_LABELS: Record<FlowerCategory, string> = {
   seasonal: 'Seasonal',
   bouquets: 'Bouquets',
   greens: 'Greens & Foliage',
+};
+
+export const CATEGORY_ACCENTS: Record<FlowerCategory, string> = {
+  roses: '#b63d4f',
+  marigolds: '#c98219',
+  lilies_jasmine: '#4e7866',
+  seasonal: '#b9692f',
+  bouquets: '#7a4b7b',
+  greens: '#2d5a42',
 };
 
 export const UNIT_LABELS: Record<FlowerUnit, string> = {
@@ -128,14 +156,12 @@ export const ORDER_STATUS_LABELS: Record<OrderStatus, string> = {
   cancelled: 'Cancelled',
 };
 
-export const PHOTO_ASSETS: Record<PhotoKey, string> = {
-  market: '/src/assets/images/hero_flower_market_1798466680492.jpg',
-  roses: '/src/assets/images/flower_red_roses_1798466679952.jpg',
-  marigolds: '/src/assets/images/flower_marigold_garland_1798466680651.jpg',
-  lilies: '/src/assets/images/flower_white_lilies_1798466680653.jpg',
-  sunflowers: '/src/assets/images/flower_sunflowers_seasonal_1798466680656.jpg',
-  studio: '/src/assets/images/flower_seller_studio_1798466680452.jpg',
-};
+export const ORDER_STATUS_STEPS: Array<{ status: OrderStatus; label: string }> = [
+  { status: 'pending', label: 'Placed' },
+  { status: 'confirmed', label: 'Confirmed' },
+  { status: 'ready', label: 'Ready' },
+  { status: 'completed', label: 'Completed' },
+];
 
 export const PHOTO_KEY_LABELS: Record<PhotoKey, string> = {
   roses: 'Crimson Roses',
@@ -225,7 +251,14 @@ export function formatCurrency(amount: number): string {
   return `₹${Math.round(amount).toLocaleString('en-IN')}`;
 }
 
-export function formatRelativeTime(ts: Timestamp | null | undefined): string {
+export function formatPercentDelta(current: number, previous: number): string | null {
+  if (!previous || previous <= 0) return null;
+  const pct = ((current - previous) / previous) * 100;
+  if (Math.abs(pct) < 0.2) return null;
+  return `${pct > 0 ? '+' : ''}${pct.toFixed(1)}%`;
+}
+
+export function formatRelativeTime(ts: TimestampLike | null | undefined): string {
   if (!ts || typeof ts.toDate !== 'function') return 'Just now';
   const date = ts.toDate();
   const diffSec = Math.max(0, Math.floor((Date.now() - date.getTime()) / 1000));
@@ -237,7 +270,7 @@ export function formatRelativeTime(ts: Timestamp | null | undefined): string {
   return date.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
 }
 
-export function isUpdatedToday(ts: Timestamp | null | undefined): boolean {
+export function isUpdatedToday(ts: TimestampLike | null | undefined): boolean {
   if (!ts || typeof ts.toDate !== 'function') return false;
   const d = ts.toDate();
   const now = new Date();
@@ -246,4 +279,22 @@ export function isUpdatedToday(ts: Timestamp | null | undefined): boolean {
     d.getMonth() === now.getMonth() &&
     d.getDate() === now.getDate()
   );
+}
+
+export function isValidOrderTransition(oldStatus: OrderStatus, newStatus: OrderStatus): boolean {
+  return (
+    (oldStatus === 'pending' && (newStatus === 'confirmed' || newStatus === 'cancelled')) ||
+    (oldStatus === 'confirmed' && (newStatus === 'ready' || newStatus === 'cancelled')) ||
+    (oldStatus === 'ready' && (newStatus === 'completed' || newStatus === 'cancelled'))
+  );
+}
+
+export function buildDefaultPriceHistory(current: number, previous: number): number[] {
+  const prev = previous > 0 ? previous : current;
+  const seed = Math.abs(Math.round(current * 1.3 + prev * 0.7));
+  const drift = (i: number) => {
+    const wave = Math.sin(seed + i * 1.37) * 0.06;
+    return Math.max(1, Math.round(prev * (1 + wave)));
+  };
+  return [drift(1), drift(2), drift(3), drift(4), drift(5), prev, current];
 }

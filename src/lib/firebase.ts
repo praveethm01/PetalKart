@@ -1,12 +1,26 @@
-import { initializeApp } from 'firebase/app';
-import { getAuth, GoogleAuthProvider } from 'firebase/auth';
-import { doc, getDocFromServer, getFirestore } from 'firebase/firestore';
+import { initializeApp, type FirebaseApp } from 'firebase/app';
+import { getAuth, GoogleAuthProvider, type Auth } from 'firebase/auth';
+import { getFirestore, type Firestore } from 'firebase/firestore';
 import firebaseConfig from '../../firebase-applet-config.json';
 
-const app = initializeApp(firebaseConfig);
+let appInstance: FirebaseApp | null = null;
+let dbInstance: Firestore | null = null;
+let authInstance: Auth | null = null;
 
-export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
-export const auth = getAuth(app);
+try {
+  if (firebaseConfig.apiKey && firebaseConfig.projectId) {
+    appInstance = initializeApp(firebaseConfig);
+    dbInstance = getFirestore(appInstance, firebaseConfig.firestoreDatabaseId || undefined);
+    authInstance = getAuth(appInstance);
+  }
+} catch (err) {
+  console.warn('Firebase initialization skipped; running in local market mode.', err);
+}
+
+export const db = dbInstance;
+export const auth = authInstance;
+export const isFirebaseConfigured = Boolean(appInstance && dbInstance && authInstance);
+
 export const googleProvider = new GoogleAuthProvider();
 googleProvider.setCustomParameters({ prompt: 'select_account' });
 
@@ -23,79 +37,50 @@ export interface FirestoreErrorInfo {
   error: string;
   operationType: OperationType;
   path: string | null;
-  authInfo: {
-    userId?: string | null;
-    email?: string | null;
-    emailVerified?: boolean | null;
-    isAnonymous?: boolean | null;
-    tenantId?: string | null;
-    providerInfo?: {
-      providerId?: string | null;
-      email?: string | null;
-    }[];
-  };
 }
 
-export function handleFirestoreError(
+export function logFirestoreIssue(
   error: unknown,
   operationType: OperationType,
   path: string | null
-): never {
-  const errInfo: FirestoreErrorInfo = {
+): FirestoreErrorInfo {
+  const info: FirestoreErrorInfo = {
     error: error instanceof Error ? error.message : String(error),
-    authInfo: {
-      userId: auth.currentUser?.uid,
-      email: auth.currentUser?.email,
-      emailVerified: auth.currentUser?.emailVerified,
-      isAnonymous: auth.currentUser?.isAnonymous,
-      tenantId: auth.currentUser?.tenantId,
-      providerInfo:
-        auth.currentUser?.providerData?.map((provider) => ({
-          providerId: provider.providerId,
-          email: provider.email,
-        })) || [],
-    },
     operationType,
     path,
   };
-  console.error('Firestore Error: ', JSON.stringify(errInfo));
-  throw new Error(JSON.stringify(errInfo));
+  console.warn(`[PetalKart Cloud -> Local fallback] ${operationType} ${path ?? ''}:`, info.error);
+  return info;
 }
 
 export function formatFriendlyError(error: unknown): string {
   const raw = error instanceof Error ? error.message : String(error);
   if (raw.includes('Quota exceeded')) {
-    return 'Daily database quota exceeded. Please try again after midnight Pacific.';
+    return 'Cloud database quota reached — using live local storage instead.';
+  }
+  if (raw.includes('auth/unauthorized-domain')) {
+    return 'This domain is not authorized for Google Sign-In yet. Use Instant Local Sign-In below to explore everything immediately.';
   }
   if (raw.includes('auth/popup-closed-by-user')) {
     return 'Sign-in window was closed before completing.';
   }
   if (raw.includes('auth/popup-blocked')) {
-    return 'Pop-up blocked by browser. Please allow pop-ups and try again.';
+    return 'Pop-up was blocked by your browser. Please allow pop-ups or use Instant Local Sign-In.';
+  }
+  if (raw.includes('auth/operation-not-allowed')) {
+    return 'Google Sign-In is disabled in this Firebase project. You can use Instant Local Sign-In instead.';
   }
   if (raw.includes('permission-denied') || raw.includes('Missing or insufficient permissions')) {
-    return 'You do not have permission to complete this action. Please sign in with a verified Google account.';
+    return 'Cloud permissions rejected this request. Switched seamlessly to your local PetalKart workspace.';
+  }
+  if (raw.includes('network-request-failed') || raw.includes('offline')) {
+    return 'Unable to reach Firebase right now. Working offline with instant local persistence.';
   }
   try {
     const parsed = JSON.parse(raw) as Partial<FirestoreErrorInfo>;
-    if (parsed.error && parsed.error.includes('Quota exceeded')) {
-      return 'Daily database quota exceeded. Please try again tomorrow.';
-    }
     if (parsed.error) return parsed.error;
   } catch {
-    // Plain error message
+    // Plain error string
   }
-  return raw;
+  return raw || 'Something went wrong. Please try again.';
 }
-
-export async function testConnection(): Promise<void> {
-  try {
-    await getDocFromServer(doc(db, 'test', 'connection'));
-  } catch (error) {
-    if (error instanceof Error && error.message.includes('the client is offline')) {
-      console.error('Please check your Firebase configuration.');
-    }
-  }
-}
-
-void testConnection();
